@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin Panel - POS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cafe+Brasil&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/adminpanel.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- Sidebar Navigation -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h2>Eatskina Admin</h2>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-btn active" data-tab="dashboardTab">Dashboard</button>
+      <button class="nav-btn" data-tab="inventoryTab">Inventory</button>
+      <button class="nav-btn" data-tab="auditTab">Audit Logs</button>
+      <button class="nav-btn" data-tab="salesTab">Sales History</button>
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <header>
+      <div>Admin Panel</div>
+      <button id="logoutBtn" class="logout-btn">Logout</button>
+    </header>
+
+    <main>
+      <!-- Dashboard Tab -->
+      <section class="tab-content" id="dashboardTab">
+        <h2>Dashboard</h2>
+        <div class="stats-cards">
+          <div class="stat-card">
+            <h3>Total Sales</h3>
+            <p id="totalSales">₱0.00</p>
+          </div>
+          <div class="stat-card">
+            <h3>Total Items</h3>
+            <p id="totalItems">0</p>
+          </div>
+          <div class="stat-card">
+            <h3>Total Users</h3>
+            <p id="totalUsers">0</p>
+          </div>
+        </div>
+
+        <div class="charts-container">
+          <div class="chart-card">
+            <h3>Sales Over Time</h3>
+            <canvas id="salesChart"></canvas>
+          </div>
+
+          <div class="chart-card">
+            <h3>Items Sold by Category</h3>
+            <canvas id="categoryChart"></canvas>
+          </div>
+
+          <div class="chart-card">
+            <h3>Top Selling Items</h3>
+            <canvas id="topItemsChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Inventory Tab -->
+      <section class="tab-content" id="inventoryTab" style="display:none;">
+        <h2>Inventory</h2>
+        <div class="list-container" id="inventoryList">Loading inventory...</div>
+      </section>
+
+      <!-- Audit Logs Tab -->
+      <section class="tab-content" id="auditTab" style="display:none;">
+        <h2>Audit Logs</h2>
+        <div class="list-container" id="auditList">Loading audit logs...</div>
+      </section>
+
+      <!-- Sales History Tab -->
+      <section class="tab-content" id="salesTab" style="display:none;">
+        <h2>Sales History</h2>
+        <div class="list-container" id="salesList">Loading sales history...</div>
+      </section>
+    </main>
+  </div>
+   <script>
+console.warn("adminpanel loaded");
+</script>
+  <script src="js/adminpanel.js"></script>
+</body>
+</html>

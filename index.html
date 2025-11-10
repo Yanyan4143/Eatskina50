@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>POS — Login</title>
+<style>
+  :root{--bg:#071023;--card:#0d1b2a;--accent:#2A9D8F;--muted:#9fb6b0}
+  html,body{height:100%;margin:0;font-family:Inter, system-ui, Arial, sans-serif;background:var(--bg);color:#e6eef6}
+  .center{height:100%;display:flex;align-items:center;justify-content:center}
+  .card{width:340px;background:var(--card);padding:24px;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,0.45)}
+  h2{text-align:center;margin:0 0 14px;font-weight:700}
+  label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
+  input{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;margin-top:6px;box-sizing:border-box}
+  button{width:100%;margin-top:18px;padding:10px;border-radius:8px;border:0;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
+  .small{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
+  .err{color:#ffb4b4;margin-top:10px;text-align:center;font-size:13px}
+  .hint{font-size:11px;color:#9fb6b0;margin-top:8px;text-align:center;opacity:0.8}
+</style>
+</head>
+<body>
+  <div class="center">
+    <div class="card" role="main" aria-labelledby="title">
+      <h2 id="title">POS - Login Panel</h2>
+
+      <label for="username">Username</label>
+      <input id="username" name="username" autocomplete="off" placeholder="Enter username">
+
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="off" placeholder="Enter password">
+
+      <button id="loginBtn" type="button">Login</button>
+
+      <div class="err" id="errorMsg" aria-live="polite"></div>
+      <div class="hint">Locked out after 3 failed attempts for 30 seconds.</div>
+    </div>
+  </div>
+
+<script>
+// Hardcoded users with SHA-256 hashed passwords
+const users = [
+  { username: 'admin', passwordHash: '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', role: 'Admin' },
+  { username: 'cashier', passwordHash: 'c246650737293ddc18fc357393db78d1ecc9d1fd1af95469115e4a29f983359a', role: 'Cashier' }
+];
+
+// login attempt tracking
+const ATTEMPT_KEY = 'pos_login_attempts';
+const LOCK_KEY = 'pos_login_lock_until';
+const MAX_ATTEMPTS = 3;
+const LOCK_SECONDS = 30;
+
+const usernameEl = document.getElementById('username');
+const passwordEl = document.getElementById('password');
+const loginBtn = document.getElementById('loginBtn');
+const errorMsg = document.getElementById('errorMsg');
+
+function getAttempts(){ return parseInt(sessionStorage.getItem(ATTEMPT_KEY) || '0', 10); }
+function setAttempts(n){ sessionStorage.setItem(ATTEMPT_KEY, String(n)); }
+function clearAttempts(){ sessionStorage.removeItem(ATTEMPT_KEY); }
+
+function getLockUntil(){ const v = sessionStorage.getItem(LOCK_KEY); return v ? parseInt(v,10) : 0; }
+function setLockUntil(ts){ sessionStorage.setItem(LOCK_KEY, String(ts)); }
+function clearLock(){ sessionStorage.removeItem(LOCK_KEY); }
+
+function secondsRemaining(untilTs){ return Math.max(0, Math.ceil((untilTs - Date.now())/1000)); }
+
+async function sha256hex(str){
+  const enc = new TextEncoder().encode(str);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', enc);
+  return Array.from(new Uint8Array(hashBuffer)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+async function attemptLogin(){
+  errorMsg.textContent='';
+
+  const lockUntil=getLockUntil();
+  if(lockUntil && Date.now()<lockUntil){
+    errorMsg.textContent=`Too many attempts. Try again in ${secondsRemaining(lockUntil)}s.`;
+    return;
+  } else if(lockUntil){
+    clearLock();
+    clearAttempts();
+  }
+
+  const username=(usernameEl.value||'').trim();
+  const password=passwordEl.value||'';
+
+  if(!username || !password){
+    errorMsg.textContent='Enter username and password.';
+    return;
+  }
+
+  const hashed = await sha256hex(password);
+  const user = users.find(u => u.username===username && u.passwordHash===hashed);
+
+  if(user){
+    sessionStorage.removeItem(ATTEMPT_KEY);
+    sessionStorage.removeItem(LOCK_KEY);
+
+    // Save logged-in user info
+    localStorage.setItem('pos_user', JSON.stringify({ username: user.username, role: user.role }));
+
+    loginBtn.disabled = true;
+    loginBtn.textContent = 'Signing in...';
+
+    setTimeout(()=>{
+        if(user.role==='Admin'){
+            window.location.href='adminpanel.html';
+        } else {
+            // Cashier goes to your existing cashierpanel.html
+            window.location.href='cashierpanel.html';
+        }
+    },250);
+    return;
+  }
+
+  // Wrong credentials
+  let attempts=getAttempts();
+  attempts++;
+  setAttempts(attempts);
+
+  if(attempts>=MAX_ATTEMPTS){
+    const until = Date.now()+LOCK_SECONDS*1000;
+    setLockUntil(until);
+    errorMsg.textContent=`Too many failed attempts. Locked for ${LOCK_SECONDS} seconds.`;
+  } else {
+    const left = MAX_ATTEMPTS-attempts;
+    errorMsg.textContent=`Invalid credentials. ${left} attempt${left>1?'s':''} left.`;
+  }
+
+  passwordEl.value='';
+  passwordEl.focus();
+}
+
+loginBtn.addEventListener('click', attemptLogin);
+passwordEl.addEventListener('keydown', (e)=>{ if(e.key==='Enter') attemptLogin(); });
+usernameEl.addEventListener('keydown', (e)=>{ if(e.key==='Enter') passwordEl.focus(); });
+
+usernameEl.focus();
+</script>
+</body>
+</html>
